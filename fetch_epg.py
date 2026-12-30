@@ -124,8 +124,8 @@ def fetch_and_parse():
     print(f"Valmis! {len(result['channels'])} kanalit, {len(result['programmes'])} saadet.")
 
 
-def inspect_kava_ee():
-    print("\n--- UURIN KAVA.EE SAATEID ---")
+def inspect_kava_ee_programmes():
+    print("\n--- KAVA.EE KANALID JA SAATED ---")
     try:
         req = urllib.request.Request(
             "https://www.kava.ee/telekava",
@@ -134,25 +134,21 @@ def inspect_kava_ee():
         with urllib.request.urlopen(req, timeout=20) as resp:
             html = resp.read().decode("utf-8", errors="ignore")
 
-        print("Kas sisaldab '__next_f':", "__next_f" in html)
-
-        # Näidis ümber 'Duo Drama' (ei ole meta-kirjelduses)
-        idx = html.find("Duo Drama")
+        # Leiame ümber esimese ISO ajatempli oleva JSON-i / teksti
+        idx = html.find("2026-12-29T21:30")
         if idx != -1:
-            start = max(0, idx - 120)
-            end = min(len(html), idx + 400)
-            print("\nNäidis ümber 'Duo Drama':")
-            print(html[start:end].replace("\n", " "))
-
-        # Otsime, kas HTML-is on kellaaegu kujul HH:MM ja ISO kuupäevi
-        iso_hits = re.findall(r'2026-\d{2}-\d{2}T\d{2}:\d{2}', html)
-        print(f"\nISO ajatemplete arv: {len(iso_hits)}")
-        if iso_hits:
-            print("Näidis ISO ajatemplid:", iso_hits[:5])
+            print("Näidis ümber esimese ISO ajatempli:")
+            print(html[max(0, idx - 180): idx + 250].replace("\n", " "))
+        else:
+            m = re.search(r'2026-\d{2}-\d{2}T\d{2}:\d{2}', html)
+            if m:
+                i = m.start()
+                print("Näidis ümber esimese ISO ajatempli:")
+                print(html[max(0, i - 180): i + 250].replace("\n", " "))
     except Exception as e:
-        print(f"kava.ee uurimise viga: {e}")
+        print(f"Viga: {e}")
 
 
 if __name__ == "__main__":
     fetch_and_parse()
-    inspect_kava_ee()
+    inspect_kava_ee_programmes()
