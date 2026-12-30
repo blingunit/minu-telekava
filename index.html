@@ -4,45 +4,97 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Minu Telekava</title>
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1120" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-hover: #263449;
+      --bg: #0b1120;
+      --card: rgba(30, 41, 59, 0.72);
+      --card-solid: #1e293b;
+      --card-hover: rgba(30, 41, 59, 0.92);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.15);
-      --border: #334155;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hover: rgba(56, 189, 248, 0.45);
       --live: #22c55e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(56, 189, 248, 0.16), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 85% 5%, rgba(99, 102, 241, 0.12), transparent 60%);
+      background-attachment: fixed;
       color: var(--text);
       padding-bottom: 80px;
-      line-height: 1.4;
+      line-height: 1.45;
+      min-height: 100vh;
     }
+
+    /* Päis */
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(15, 23, 42, 0.92);
-      backdrop-filter: blur(10px);
+      background: rgba(11, 17, 32, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .header-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      gap: 12px;
     }
-    h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
-    .updated { font-size: 0.72rem; color: var(--muted); }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .updated {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .search-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box::placeholder { color: #64748b; }
+    .search-box:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    }
     .filters {
       display: flex;
       gap: 8px;
@@ -51,81 +103,161 @@
     }
     .filters::-webkit-scrollbar { display: none; }
     .chip {
-      background: var(--card);
+      background: rgba(30, 41, 59, 0.6);
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 6px 14px;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
+    .chip:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
     .chip.active {
       background: var(--accent-soft);
       color: var(--accent);
-      border-color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.5);
     }
+
+    @media (min-width: 900px) {
+      .header-inner {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+      .controls {
+        flex-direction: row;
+        align-items: center;
+        flex: 1;
+        justify-content: flex-end;
+        gap: 14px;
+      }
+      .search-box { max-width: 280px; }
+    }
+
+    /* Kanalikaartide ruudustik (1 -> 2 -> 3 veergu) */
     .container {
-      max-width: 680px;
+      max-width: 1320px;
       margin: 0 auto;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      padding: 18px 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
     }
+    @media (min-width: 720px) {
+      .container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1120px) {
+      .container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    /* Kanalikaart */
     .card {
       background: var(--card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-hover);
+      background: var(--card-hover);
+      box-shadow: 0 12px 28px -12px rgba(2, 6, 23, 0.8), 0 0 0 1px rgba(56, 189, 248, 0.12);
     }
     .ch-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
     .ch-title {
       display: flex;
       align-items: center;
       gap: 8px;
       font-weight: 700;
-      font-size: 1rem;
+      font-size: 0.98rem;
       cursor: pointer;
+      transition: color 0.15s;
     }
     .ch-title:hover { color: var(--accent); }
-    .ch-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
     .badge {
-      font-size: 0.65rem;
+      font-size: 0.62rem;
       font-weight: 700;
+      letter-spacing: 0.04em;
       padding: 2px 6px;
       border-radius: 6px;
-      background: #334155;
-      color: #e2e8f0;
+      background: rgba(51, 65, 85, 0.85);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.15);
     }
     .fav-btn, .bell-btn {
       background: none;
       border: none;
-      font-size: 1.2rem;
       cursor: pointer;
       color: var(--muted);
-      padding: 2px 6px;
-      line-height: 1;
+      padding: 4px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s;
     }
+    .fav-btn { font-size: 1.15rem; line-height: 1; }
+    .fav-btn:hover { background: rgba(148, 163, 184, 0.1); color: #facc15; }
     .fav-btn.active { color: #facc15; }
-    .bell-btn { font-size: 0.95rem; opacity: 0.75; }
-    .bell-btn:hover { opacity: 1; color: var(--accent); }
+    .bell-btn:hover { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
+    /* Praegu eetris */
     .prog-now {
-      background: rgba(15, 23, 42, 0.45);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.08);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
       cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .prog-now:hover { border-color: rgba(56, 189, 248, 0.3); }
+    .live-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 0.72rem;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--live);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--live);
+      box-shadow: 0 0 8px var(--live);
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .time-left {
+      color: var(--accent);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
     .prog-row {
       display: flex;
@@ -134,15 +266,15 @@
       align-items: baseline;
     }
     .prog-time {
-      font-size: 0.8rem;
-      color: var(--accent);
+      font-size: 0.76rem;
+      color: #cbd5e1;
       font-weight: 600;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
-    .prog-name { font-size: 0.96rem; font-weight: 600; color: var(--text); }
+    .prog-name { font-size: 0.94rem; font-weight: 600; color: var(--text); }
     .prog-desc {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--muted);
       margin-top: 4px;
       display: -webkit-box;
@@ -151,32 +283,38 @@
       overflow: hidden;
     }
     .progress-bar {
-      height: 4px;
-      background: #334155;
+      height: 3px;
+      background: rgba(51, 65, 85, 0.9);
       border-radius: 99px;
-      margin-top: 8px;
+      margin-top: 9px;
       overflow: hidden;
     }
     .progress-fill {
       height: 100%;
-      background: var(--live);
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
       border-radius: 99px;
     }
+
+    /* Järgmised saated */
     .prog-next-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-top: 6px;
+      gap: 5px;
+      margin-top: 2px;
+      flex: 1;
     }
     .prog-next {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       color: #cbd5e1;
-      padding: 2px 4px;
+      padding: 3px 4px;
+      border-radius: 8px;
+      transition: background 0.15s;
     }
+    .prog-next:hover { background: rgba(148, 163, 184, 0.06); }
     .prog-next-left {
       display: flex;
       gap: 10px;
@@ -189,39 +327,32 @@
       white-space: nowrap;
     }
     .prog-next .time {
-      color: var(--muted);
+      color: #64748b;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
-      min-width: 44px;
+      min-width: 42px;
+      font-size: 0.78rem;
     }
     .more-link {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px solid rgba(51, 65, 85, 0.6);
-      font-size: 0.8rem;
+      margin-top: 12px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
       color: var(--accent);
       text-align: center;
       cursor: pointer;
       font-weight: 500;
+      opacity: 0.9;
+      transition: opacity 0.15s;
     }
+    .more-link:hover { opacity: 1; }
     .empty {
+      grid-column: 1 / -1;
       text-align: center;
       color: var(--muted);
-      padding: 40px 20px;
+      padding: 50px 20px;
       font-size: 0.95rem;
     }
-    .search-box {
-      width: 100%;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      color: var(--text);
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-      outline: none;
-    }
-    .search-box:focus { border-color: var(--accent); }
 
     /* Modal (täispikk päevakava) */
     .modal-backdrop {
@@ -230,7 +361,7 @@
       inset: 0;
       z-index: 50;
       background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
       align-items: flex-end;
       justify-content: center;
     }
@@ -245,6 +376,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
     @media (min-width: 680px) {
       .modal-backdrop { align-items: center; padding: 20px; }
@@ -256,37 +388,38 @@
       align-items: center;
       padding: 14px 16px;
       border-bottom: 1px solid var(--border);
-      background: var(--card);
+      background: rgba(30, 41, 59, 0.9);
     }
     .modal-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .close-btn {
-      background: #334155;
+      background: rgba(51, 65, 85, 0.85);
       color: var(--text);
-      border: none;
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 6px 12px;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       cursor: pointer;
     }
+    .close-btn:hover { background: #334155; }
     .modal-body {
       overflow-y: auto;
       padding: 14px 16px 24px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
     .day-divider {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       color: var(--accent);
       margin-top: 8px;
       padding-bottom: 4px;
       border-bottom: 1px solid var(--border);
     }
     .modal-prog {
-      background: var(--card);
+      background: rgba(30, 41, 59, 0.65);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 12px;
@@ -296,37 +429,42 @@
       gap: 10px;
     }
     .modal-prog.live {
-      border-color: var(--live);
+      border-color: rgba(34, 197, 94, 0.45);
       background: rgba(34, 197, 94, 0.08);
     }
-    .modal-prog.past { opacity: 0.45; }
+    .modal-prog.past { opacity: 0.42; }
     .modal-prog-info { min-width: 0; flex: 1; }
     .modal-prog-time {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--accent);
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       margin-bottom: 2px;
     }
     .modal-prog.live .modal-prog-time { color: var(--live); }
-    .modal-prog-title { font-size: 0.94rem; font-weight: 600; color: var(--text); }
+    .modal-prog-title { font-size: 0.93rem; font-weight: 600; color: var(--text); }
     .modal-prog-desc { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="header-top">
-      <h1>📺 Minu Telekava</h1>
-      <span class="updated" id="updatedAt">Laadin...</span>
-    </div>
-    <input type="search" id="searchInput" class="search-box" placeholder="Otsi kanalit või saadet..." />
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <h1>Minu Telekava</h1>
+          <span class="updated" id="updatedAt">Laadin...</span>
+        </div>
+      </div>
+      <div class="controls">
         <div class="filters" id="filters">
-      <button class="chip" data-filter="EE">🇪🇪 Eesti</button>
-      <button class="chip" data-filter="FI">🇫🇮 Soome</button>
-      <button class="chip" data-filter="FAV">★ Lemmikud</button>
-      <button class="chip active" data-filter="ALL">Kõik</button>
+          <button class="chip" data-filter="EE">🇪🇪 Eesti</button>
+          <button class="chip" data-filter="FI">🇫🇮 Soome</button>
+          <button class="chip" data-filter="FAV">★ Lemmikud</button>
+          <button class="chip active" data-filter="ALL">Kõik</button>
+        </div>
+        <input type="search" id="searchInput" class="search-box" placeholder="Otsi kanalit või saadet..." />
+      </div>
     </div>
-
   </header>
 
   <main class="container" id="app">
@@ -344,6 +482,8 @@
   </div>
 
   <script>
+    const BELL_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`;
+
     let data = { channels: [], programmes: [] };
     let progByChCache = {};
     let currentFilter = 'ALL';
@@ -444,11 +584,11 @@
           html += `
             <div class="modal-prog ${cls}">
               <div class="modal-prog-info">
-                <div class="modal-prog-time">${isLive ? '● PRAEGU · ' : ''}${fmtTime(p.start)}–${fmtTime(p.stop)}</div>
+                <div class="modal-prog-time">${isLive ? '● LIVE · ' : ''}${fmtTime(p.start)}–${fmtTime(p.stop)}</div>
                 <div class="modal-prog-title">${escapeHtml(p.title)}</div>
                 ${p.desc ? `<div class="modal-prog-desc">${escapeHtml(p.desc)}</div>` : ''}
               </div>
-              ${!isPast ? `<button class="bell-btn" title="Lisa meeldetuletus (10 min enne)" onclick="downloadReminder(decodeURIComponent('${encodedCh}'), decodeURIComponent('${encodedTitle}'), '${p.start}', '${p.stop}', decodeURIComponent('${encodedDesc}'))">🔔</button>` : ''}
+              ${!isPast ? `<button class="bell-btn" title="Lisa meeldetuletus (10 min enne)" onclick="downloadReminder(decodeURIComponent('${encodedCh}'), decodeURIComponent('${encodedTitle}'), '${p.start}', '${p.stop}', decodeURIComponent('${encodedDesc}'))">${BELL_SVG}</button>` : ''}
             </div>
           `;
         }
@@ -526,8 +666,13 @@
           const s = new Date(nowProg.start).getTime();
           const e = new Date(nowProg.stop).getTime();
           const pct = Math.min(100, Math.max(0, Math.round(((now - s) / (e - s)) * 100)));
+          const minsLeft = Math.max(1, Math.ceil((e - now) / 60000));
           nowHtml = `
             <div class="prog-now" onclick="openChannelModal('${escapeHtml(ch.id)}')">
+              <div class="live-meta">
+                <span class="live-pill"><span class="live-dot"></span>LIVE</span>
+                <span class="time-left">veel ${minsLeft} min</span>
+              </div>
               <div class="prog-row">
                 <div class="prog-name">${escapeHtml(nowProg.title)}</div>
                 <div class="prog-time">${fmtTime(nowProg.start)}–${fmtTime(nowProg.stop)}</div>
@@ -550,7 +695,7 @@
                     <span class="time">${fmtTime(p.start)}</span>
                     <span class="prog-next-title">${escapeHtml(p.title)}</span>
                   </div>
-                  <button class="bell-btn" title="Lisa meeldetuletus" onclick="event.stopPropagation(); downloadReminder(decodeURIComponent('${encodedCh}'), decodeURIComponent('${et}'), '${p.start}', '${p.stop}', decodeURIComponent('${ed}'))">🔔</button>
+                  <button class="bell-btn" title="Lisa meeldetuletus (10 min enne)" onclick="event.stopPropagation(); downloadReminder(decodeURIComponent('${encodedCh}'), decodeURIComponent('${et}'), '${p.start}', '${p.stop}', decodeURIComponent('${ed}'))">${BELL_SVG}</button>
                 </div>
               `;
             }).join('') + `</div>`
@@ -563,11 +708,9 @@
                 <span class="badge">${escapeHtml(ch.country)}</span>
                 <span>${escapeHtml(ch.name)}</span>
               </div>
-              <div class="ch-actions">
-                <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${escapeHtml(ch.id)}')" aria-label="Lemmik">
-                  ${isFav ? '★' : '☆'}
-                </button>
-              </div>
+              <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${escapeHtml(ch.id)}')" aria-label="Lemmik">
+                ${isFav ? '★' : '☆'}
+              </button>
             </div>
             ${nowHtml}
             ${nextHtml}
