@@ -4,21 +4,39 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 
-# Avalikud EPG allikad (Eesti ja Soome)
 URLS = [
-    ("EE", "https://epg.pw/xmltv/epg_EE.xml.gz"),
     ("FI", "https://epgshare01.online/epgshare01/epg_ripper_FI1.xml.gz"),
 ]
 
-# Jäta alles ainult kanalid, mille nimi sisaldab mõnda neist märksõnadest (tõstutundetu).
-# Kui tahad KÕIKI kanaleid, jäta nimekiri tühjaks: ALLOWED_CHANNELS = []
 ALLOWED_CHANNELS = [
-    "ETV", "Kanal 2", "TV3", "Duo",
-    "Yle TV1", "Yle TV2", "MTV3", "Nelonen", "Yle Teema", "Sub", "TV5", "Liv", "Jim"
+    # --- EESTI KANALID ---
+    "ETV", "ETV2", "Kanal 2", "TV3", "TV6",
+    "Duo Drama", "Duo Crime", "Duo Comedy", "Duo Star",
+
+    # --- SOOME: PERUSKANAVAT ---
+    "YLE TV1", "YLE TV2", "MTV3", "Nelonen", "JIM", "MTV Sub", "Liv",
+    "Kutonen", "TLC", "Star Channel", "Hero", "Frii", "National Geographic",
+    "Eveo", "TV 5", "TV5", "Yle Teema", "MTV Ava", "Viaplay TV Finland",
+
+    # --- SOOME: URHEILU ---
+    "Eurosport 1", "Eurosport 2", "MTV Max", "MTV Urheilu", "MTV Liiga",
+    "V Sport", "Viaplay 1 Urheilu", "Viaplay 2 Urheilu", "Viaplay 3 Urheilu",
+    "Extreme Sports Channel", "TotoTV",
+
+    # --- SOOME: ELOKUVAT & V FILM ---
+    "MTV Aitio", "MTV Viihde", "V Film",
+
+    # --- SOOME: MTV KATSOMO & SARJAT ---
+    "MTV Juniori", "SF-kanalen", "Disney Channel", "Cartoon Network",
+
+    # --- SOOME: DOKUMENTIT ---
+    "Animal Planet", "Discovery Channel", "Discovery Science",
+    "Investigation Discovery", "History", "Travel Channel",
+    "Viasat History", "Viasat Explore", "Viasat Nature", "BBC Earth Nordics",
 ]
 
+
 def parse_xmltv_time(ts: str) -> str:
-    """Teisendab XMLTV ajatempli (nt 20261230183000 +0200) ISO formaati."""
     try:
         dt = datetime.strptime(ts[:14], "%Y%m%d%H%M%S")
         if len(ts) >= 20:
@@ -33,6 +51,7 @@ def parse_xmltv_time(ts: str) -> str:
     except Exception:
         return ts
 
+
 def fetch_and_parse():
     now = datetime.now(timezone.utc)
     cutoff_past = now - timedelta(hours=4)
@@ -43,11 +62,15 @@ def fetch_and_parse():
 
     for country, url in URLS:
         print(f"Laadin alla: {url}")
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw_data = resp.read()
-        xml_data = gzip.decompress(raw_data)
-        root = ET.fromstring(xml_data)
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw_data = resp.read()
+            xml_data = gzip.decompress(raw_data) if url.endswith(".gz") else raw_data
+            root = ET.fromstring(xml_data)
+        except Exception as e:
+            print(f"Viga {url} laadimisel: {e}")
+            continue
 
         valid_ids = set()
         for ch in root.findall("channel"):
@@ -98,6 +121,7 @@ def fetch_and_parse():
     with open("kava.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False)
     print(f"Valmis! {len(result['channels'])} kanalit, {len(result['programmes'])} saadet.")
+
 
 if __name__ == "__main__":
     fetch_and_parse()
