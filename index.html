@@ -34,7 +34,6 @@
       min-height: 100vh;
     }
 
-    /* Päis */
     header {
       position: sticky;
       top: 0;
@@ -58,27 +57,10 @@
       align-items: center;
       gap: 12px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
-    .updated {
-      font-size: 0.72rem;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    .updated { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .controls { display: flex; flex-direction: column; gap: 10px; }
     .search-box {
       width: 100%;
       background: rgba(15, 23, 42, 0.75);
@@ -138,7 +120,6 @@
       .search-box { max-width: 280px; }
     }
 
-    /* Kanalikaartide ruudustik (1 -> 2 -> 3 veergu) */
     .container {
       max-width: 1320px;
       margin: 0 auto;
@@ -154,7 +135,6 @@
       .container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
-    /* Kanalikaart */
     .card {
       background: var(--card);
       backdrop-filter: blur(10px);
@@ -181,13 +161,22 @@
     .ch-title {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-weight: 700;
       font-size: 0.98rem;
       cursor: pointer;
       transition: color 0.15s;
     }
     .ch-title:hover { color: var(--accent); }
+    .ch-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px;
+      flex-shrink: 0;
+    }
     .badge {
       font-size: 0.62rem;
       font-weight: 700;
@@ -215,7 +204,6 @@
     .fav-btn.active { color: #facc15; }
     .bell-btn:hover { color: var(--accent); background: rgba(56, 189, 248, 0.12); }
 
-    /* Praegu eetris */
     .prog-now {
       background: rgba(15, 23, 42, 0.55);
       border: 1px solid rgba(148, 163, 184, 0.08);
@@ -295,7 +283,6 @@
       border-radius: 99px;
     }
 
-    /* Järgmised saated */
     .prog-next-list {
       display: flex;
       flex-direction: column;
@@ -354,7 +341,6 @@
       font-size: 0.95rem;
     }
 
-    /* Modal (täispikk päevakava) */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -390,7 +376,7 @@
       border-bottom: 1px solid var(--border);
       background: rgba(30, 41, 59, 0.9);
     }
-    .modal-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .close-btn {
       background: rgba(51, 65, 85, 0.85);
       color: var(--text);
@@ -514,6 +500,20 @@
       return (str || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
     }
 
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderChannelIcon(ch) {
+      const badge = `<span class="badge">${escapeHtml(ch.country)}</span>`;
+      if (ch.logo) {
+        return `<img class="ch-logo" src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.outerHTML='${badge.replace(/'/g, "\\'")}'" />`;
+      }
+      return badge;
+    }
+
     function downloadReminder(chName, title, startIso, stopIso, desc) {
       const ics = [
         'BEGIN:VCALENDAR',
@@ -544,12 +544,6 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
     function openChannelModal(chId) {
       const ch = data.channels.find(c => c.id === chId);
       if (!ch) return;
@@ -557,7 +551,7 @@
       const now = Date.now();
 
       document.getElementById('modalTitle').innerHTML =
-        `<span class="badge">${escapeHtml(ch.country)}</span><span>${escapeHtml(ch.name)}</span>`;
+        `${renderChannelIcon(ch)}<span>${escapeHtml(ch.name)}</span>`;
 
       if (!list.length) {
         document.getElementById('modalBody').innerHTML = `<div class="empty">Selle kanali kava puudub.</div>`;
@@ -705,7 +699,7 @@
           <section class="card">
             <div class="ch-header">
               <div class="ch-title" onclick="openChannelModal('${escapeHtml(ch.id)}')">
-                <span class="badge">${escapeHtml(ch.country)}</span>
+                ${renderChannelIcon(ch)}
                 <span>${escapeHtml(ch.name)}</span>
               </div>
               <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFav('${escapeHtml(ch.id)}')" aria-label="Lemmik">
