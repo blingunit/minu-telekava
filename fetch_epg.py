@@ -125,7 +125,7 @@ def fetch_and_parse():
 
 
 def inspect_kava_ee():
-    print("\n--- UURIN KAVA.EE STRUKTUURI ---")
+    print("\n--- UURIN KAVA.EE SAATEID ---")
     try:
         req = urllib.request.Request(
             "https://www.kava.ee/telekava",
@@ -134,21 +134,21 @@ def inspect_kava_ee():
         with urllib.request.urlopen(req, timeout=20) as resp:
             html = resp.read().decode("utf-8", errors="ignore")
 
-        m_next = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
-        print("Kas on __NEXT_DATA__ JSON:", bool(m_next))
-        if m_next:
-            print("__NEXT_DATA__ algus:", m_next.group(1)[:300])
+        print("Kas sisaldab '__next_f':", "__next_f" in html)
 
-        print("Kas sisaldab 'ETV2':", "ETV2" in html)
-        print("Kas sisaldab 'Duo Drama':", "Duo Drama" in html)
-
-        # Leiame mõne näidis-koha, kus mainitakse 'ETV2'
-        idx = html.find("ETV2")
+        # Näidis ümber 'Duo Drama' (ei ole meta-kirjelduses)
+        idx = html.find("Duo Drama")
         if idx != -1:
             start = max(0, idx - 120)
-            end = min(len(html), idx + 300)
-            print("\nNäidis ümber 'ETV2':")
+            end = min(len(html), idx + 400)
+            print("\nNäidis ümber 'Duo Drama':")
             print(html[start:end].replace("\n", " "))
+
+        # Otsime, kas HTML-is on kellaaegu kujul HH:MM ja ISO kuupäevi
+        iso_hits = re.findall(r'2026-\d{2}-\d{2}T\d{2}:\d{2}', html)
+        print(f"\nISO ajatemplete arv: {len(iso_hits)}")
+        if iso_hits:
+            print("Näidis ISO ajatemplid:", iso_hits[:5])
     except Exception as e:
         print(f"kava.ee uurimise viga: {e}")
 
