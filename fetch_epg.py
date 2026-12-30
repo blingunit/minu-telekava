@@ -70,7 +70,7 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
         print(f"Viga kava.ee laadimisel: {e}")
         return ee_channels, ee_programmes
 
-    # 1. Leiame HTML-ist kanalite UUID ja nime paarid (logo URL-is on UUID, alt-tekstis nimi)
+    # 1. Leiame HTML-ist kanalite UUID ja nime paarid
     uuid_to_name = {}
     for m in re.finditer(
         r'channel-logos/web/([0-9a-f-]{36})/logo\.webp[^>]*alt="([^"]+)"',
@@ -79,89 +79,68 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
         ch_uuid, ch_name = m.group(1), m.group(2).strip()
         uuid_to_name[ch_uuid] = ch_name
 
-    # Teisaldame ka Next.js skriptide sisu lahti (eemaldame escape-kaldkriipsud)
-    unescaped = html.replace('\\"', '"')
-
-    # Leiame soovitud Eesti kanalite UUID-id
     wanted_lower = {c.lower() for c in ESTONIAN_CHANNELS}
-    selected_uuids = {}
-    for ch_uuid, ch_name in uuid_to_name.items():
-        if ch_name.lower() in wanted_lower:
-            selected_uuids[ch_uuid] = ch_name
+    selected_uuids = {
+        ch_uuid: ch_name
+        for ch_uuid, ch_name in uuid_to_name.items()
+        if ch_name.lower() in wanted_lower
+    }
 
-    # 2. Otsime programmes JSON-ploki
-    m_prog = re.search(r'"programmes"\s*:\s*(\{.*?\})\s*,\s*"[a-zA-Z_]+"', unescaped)
-    if not m_prog:
-        # Varumeetod: otsime iga valitud UUID kaupa saateid otse tekstist
-        print(f"Leitud Eesti kanaleid HTML-ist: {len(selected_uuids)}")
-        for ch_uuid, ch_name in selected_uuids.items():
-            unique_id = f"EE_{ch_uuid}"
-            ee_channels[unique_id] = {
-                "id": unique_id,
-                "name": ch_name,
-                "country": "EE",
-            }
-            pos = unescaped.find(f'"{ch_uuid}":[')
+    # Salvestame kanalid kohe ära
+    for ch_uuid, ch_name in selected_uuids.items():
+        unique_id = f"EE_{ch_uuid}"
+        ee_channels[unique_id] = {
+            "id": unique_id,
+            "name": ch_name,
+            "country": "EE",
+        }
+
+    # 2. Teisaldame Next.js skriptide escape-märgid lahti
+    unescaped = html.replace('\\"', '"').replace('\\\\', '\\')
+    decoder = json.JSONDecoder()
+
+    # 3. Otsime iga valitud kanali UUID jaoks tema saadete JSON-massiivi
+    for ch_uuid, ch_name in selected_uuids.items():
+        unique_id = f"EE_{ch_uuid}"
+        needle = f'"{ch_uuid}":['
+        idx = 0
+        found_for_channel = 0
+
+        while True:
+            pos = unescaped.find(needle, idx)
             if pos == -1:
-                continue
-            arr_start = unescaped.find("[", pos)
-            arr_end = unescaped.find("]", arr_start)
-            if arr_start == -1 or arr_end == -1:
-                continue
+                break
+            arr_start = pos + len(needle) - 1
             try:
-                items = json.loads(unescaped[arr_start:arr_end + 1])
-                for item in items:
-                    start_iso = item.get("start_ts", "")
-                    stop_iso = item.get("end_ts", "")
-                    if not start_iso or not stop_iso:
-                        continue
-                    stop_dt = datetime.fromisoformat(stop_iso.replace("Z", "+00:00"))
-                    start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00"))
-                    if stop_dt < cutoff_past or start_dt > cutoff_future:
-                        continue
-                    ee_programmes.append({
-                        "channel": unique_id,
-                        "start": start_iso,
-                        "stop": stop_iso,
-                        "title": item.get("title", "Pealkiri puudub"),
-                        "desc": item.get("description", "") or "",
-                    })
-            except Exception as e:
-                print(f"Viga kanali {ch_name} lugemisel: {e}")
-    else:
-        try:
-            prog_dict = json.loads(m_prog.group(1))
-            for ch_uuid, items in prog_dict.items():
-                if ch_uuid not in selected_uuids:
-                    continue
-                ch_name = selected_uuids[ch_uuid]
-                unique_id = f"EE_{ch_uuid}"
-                ee_channels[unique_id] = {
-                    "id": unique_id,
-                    "name": ch_name,
-                    "country": "EE",
-                }
-                for item in items:
-                    start_iso = item.get("start_ts", "")
-                    stop_iso = item.get("end_ts", "")
-                    if not start_iso or not stop_iso:
-                        continue
-                    try:
-                        stop_dt = datetime.fromisoformat(stop_iso.replace("Z", "+00:00"))
-                        start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00"))
-                        if stop_dt < cutoff_past or start_dt > cutoff_future:
+                items, _ = decoder.raw_decode(unescaped, arr_start)
+                if isinstance(items, list):
+                    for item in items:
+                        if not isinstance(item, dict):
                             continue
-                    except Exception:
-                        continue
-                    ee_programmes.append({
-                        "channel": unique_id,
-                        "start": start_iso,
-                        "stop": stop_iso,
-                        "title": item.get("title", "Pealkiri puudub"),
-                        "desc": item.get("description", "") or "",
-                    })
-        except Exception as e:
-            print(f"JSON parsimise viga kava.ee-s: {e}")
+                        start_iso = item.get("start_ts", "")
+                        stop_iso = item.get("end_ts", "")
+                        if not start_iso or not stop_iso:
+                            continue
+                        try:
+                            stop_dt = datetime.fromisoformat(stop_iso.replace("Z", "+00:00"))
+                            start_dt = datetime.fromisoformat(start_iso.replace("Z", "+00:00"))
+                            if stop_dt < cutoff_past or start_dt > cutoff_future:
+                                continue
+                        except Exception:
+                            continue
+                        ee_programmes.append({
+                            "channel": unique_id,
+                            "start": start_iso,
+                            "stop": stop_iso,
+                            "title": item.get("title", "Pealkiri puudub"),
+                            "desc": item.get("description", "") or "",
+                        })
+                        found_for_channel += 1
+                    break
+            except Exception:
+                idx = pos + len(needle)
+
+        print(f"  -> {ch_name}: {found_for_channel} saadet")
 
     print(f"Eesti (kava.ee): {len(ee_channels)} kanalit, {len(ee_programmes)} saadet.")
     return ee_channels, ee_programmes
