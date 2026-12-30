@@ -9,8 +9,9 @@ URLS = [
     ("FI", "https://epgshare01.online/epgshare01/epg_ripper_FI1.xml.gz"),
 ]
 
+# Sellesse järjekorda pannakse kanalid ka esilehel!
 ESTONIAN_CHANNELS = [
-    "ETV", "ETV2", "Kanal 2", "TV3", "TV3.ee", "TV6", "TV6.ee",
+    "ETV", "ETV2", "Kanal 2", "TV3.ee", "TV3", "TV6.ee", "TV6",
     "Duo Drama", "Duo Crime", "Duo Comedy", "Duo Star",
 ]
 
@@ -36,6 +37,23 @@ FINNISH_CHANNELS = [
     "Investigation Discovery", "History", "Travel Channel",
     "Viasat History", "Viasat Explore", "Viasat Nature", "BBC Earth Nordics",
 ]
+
+
+def channel_sort_key(ch: dict):
+    country = ch.get("country", "")
+    name = ch.get("name", "")
+    name_l = name.lower()
+
+    if country == "EE":
+        for i, pattern in enumerate(ESTONIAN_CHANNELS):
+            if pattern.lower() == name_l or pattern.lower() in name_l:
+                return (0, i, name_l)
+        return (0, len(ESTONIAN_CHANNELS), name_l)
+
+    for i, pattern in enumerate(FINNISH_CHANNELS):
+        if pattern.lower() in name_l:
+            return (1, i, name_l)
+    return (1, len(FINNISH_CHANNELS), name_l)
 
 
 def parse_xmltv_time(ts: str) -> str:
@@ -70,7 +88,6 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
         print(f"Viga kava.ee laadimisel: {e}")
         return ee_channels, ee_programmes
 
-    # 1. Leiame HTML-ist kanalite UUID ja nime paarid
     uuid_to_name = {}
     for m in re.finditer(
         r'channel-logos/web/([0-9a-f-]{36})/logo\.webp[^>]*alt="([^"]+)"',
@@ -86,7 +103,6 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
         if ch_name.lower() in wanted_lower
     }
 
-    # Salvestame kanalid kohe ära
     for ch_uuid, ch_name in selected_uuids.items():
         unique_id = f"EE_{ch_uuid}"
         ee_channels[unique_id] = {
@@ -95,11 +111,9 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
             "country": "EE",
         }
 
-    # 2. Teisaldame Next.js skriptide escape-märgid lahti
     unescaped = html.replace('\\"', '"').replace('\\\\', '\\')
     decoder = json.JSONDecoder()
 
-    # 3. Otsime iga valitud kanali UUID jaoks tema saadete JSON-massiivi
     for ch_uuid, ch_name in selected_uuids.items():
         unique_id = f"EE_{ch_uuid}"
         needle = f'"{ch_uuid}":['
@@ -154,7 +168,6 @@ def fetch_and_parse():
     channels_out = {}
     programmes_out = []
 
-    # 1. Soome kanalid (XMLTV)
     for country, url in URLS:
         print(f"Laadin alla: {url}")
         try:
@@ -207,14 +220,13 @@ def fetch_and_parse():
                 "desc": desc_el.text.strip() if desc_el is not None and desc_el.text else "",
             })
 
-    # 2. Eesti kanalid (kava.ee)
     ee_ch, ee_prog = fetch_kava_ee(cutoff_past, cutoff_future)
     channels_out.update(ee_ch)
     programmes_out.extend(ee_prog)
 
     result = {
         "updated": now.isoformat(),
-        "channels": sorted(channels_out.values(), key=lambda c: (c["country"], c["name"])),
+        "channels": sorted(channels_out.values(), key=channel_sort_key),
         "programmes": sorted(programmes_out, key=lambda p: p["start"]),
     }
 
