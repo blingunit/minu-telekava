@@ -620,11 +620,12 @@
     }
 
     function renderChannelIcon(ch) {
-      const badge = `<span class="badge">${escapeHtml(ch.country)}</span>`;
+      const country = escapeHtml(ch.country);
+      const name = escapeHtml(ch.name);
       if (ch.logo) {
-        return `<img class="ch-logo" src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.outerHTML='${badge.replace(/'/g, "\\'")}'" />`;
+        return `<img class="ch-logo" src="${escapeHtml(ch.logo)}" alt="${name}" loading="lazy" data-country="${country}" onerror="const b=document.createElement('span');b.className='badge';b.textContent=this.dataset.country;this.replaceWith(b);" />`;
       }
-      return badge;
+      return `<span class="badge">${country}</span>`;
     }
 
     function downloadReminder(chName, title, startIso, stopIso, desc) {
