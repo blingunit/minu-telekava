@@ -124,33 +124,36 @@ def fetch_and_parse():
 
 
 def test_estonian_api():
-    print("\n--- TESTIN TELIA TV AVALIKKU API-t ---")
-    url = "https://api.teliatv.ee/dtv-api/3.0/et/epg/guide?days=1"
+    print("\n--- TESTIN TELIA TV (kuupäevadega) ---")
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end_str = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    telia_urls = [
+        f"https://api.teliatv.ee/dtv-api/3.0/et/epg/guide?start={now_str}&end={end_str}",
+        "https://api.teliatv.ee/dtv-api/3.0/et/channels",
+    ]
+    for u in telia_urls:
+        try:
+            req = urllib.request.Request(
+                u,
+                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read().decode("utf-8", errors="ignore")
+                print(f"OK ({u[:60]}...): {len(raw)} baiti | Algus: {raw[:200]}")
+        except Exception as e:
+            print(f"Viga ({u[:60]}...): {e}")
+
+    print("\n--- TESTIN KAVA.EE / TELIA.EE ---")
     try:
         req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-                "Accept": "application/json",
-            },
+            "https://www.kava.ee/telekava",
+            headers={"User-Agent": "Mozilla/5.0"},
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
-            print(f"Vastus OK! Suurus: {len(raw)} baiti")
-            print("Algus:", raw[:400])
+            print(f"kava.ee OK: {len(raw)} baiti")
     except Exception as e:
-        print(f"Telia API viga: {e}")
-
-    print("\n--- TESTIN ERR AVALIKKU API-t (ETV / ETV2) ---")
-    err_url = "https://services.err.ee/api/v2/schedule/get?channel=etv"
-    try:
-        req = urllib.request.Request(err_url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = resp.read().decode("utf-8", errors="ignore")
-            print(f"ERR vastus OK! Suurus: {len(raw)} baiti")
-            print("Algus:", raw[:400])
-    except Exception as e:
-        print(f"ERR API viga: {e}")
+        print(f"kava.ee viga: {e}")
 
 
 if __name__ == "__main__":
