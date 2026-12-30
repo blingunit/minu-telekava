@@ -1,5 +1,6 @@
 import gzip
 import json
+import re
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -123,39 +124,35 @@ def fetch_and_parse():
     print(f"Valmis! {len(result['channels'])} kanalit, {len(result['programmes'])} saadet.")
 
 
-def test_estonian_api():
-    print("\n--- TESTIN TELIA TV (kuupäevadega) ---")
-    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    end_str = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    telia_urls = [
-        f"https://api.teliatv.ee/dtv-api/3.0/et/epg/guide?start={now_str}&end={end_str}",
-        "https://api.teliatv.ee/dtv-api/3.0/et/channels",
-    ]
-    for u in telia_urls:
-        try:
-            req = urllib.request.Request(
-                u,
-                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
-            )
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                raw = resp.read().decode("utf-8", errors="ignore")
-                print(f"OK ({u[:60]}...): {len(raw)} baiti | Algus: {raw[:200]}")
-        except Exception as e:
-            print(f"Viga ({u[:60]}...): {e}")
-
-    print("\n--- TESTIN KAVA.EE / TELIA.EE ---")
+def inspect_kava_ee():
+    print("\n--- UURIN KAVA.EE STRUKTUURI ---")
     try:
         req = urllib.request.Request(
             "https://www.kava.ee/telekava",
             headers={"User-Agent": "Mozilla/5.0"},
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read().decode("utf-8", errors="ignore")
-            print(f"kava.ee OK: {len(raw)} baiti")
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+
+        m_next = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+        print("Kas on __NEXT_DATA__ JSON:", bool(m_next))
+        if m_next:
+            print("__NEXT_DATA__ algus:", m_next.group(1)[:300])
+
+        print("Kas sisaldab 'ETV2':", "ETV2" in html)
+        print("Kas sisaldab 'Duo Drama':", "Duo Drama" in html)
+
+        # Leiame mõne näidis-koha, kus mainitakse 'ETV2'
+        idx = html.find("ETV2")
+        if idx != -1:
+            start = max(0, idx - 120)
+            end = min(len(html), idx + 300)
+            print("\nNäidis ümber 'ETV2':")
+            print(html[start:end].replace("\n", " "))
     except Exception as e:
-        print(f"kava.ee viga: {e}")
+        print(f"kava.ee uurimise viga: {e}")
 
 
 if __name__ == "__main__":
     fetch_and_parse()
-    test_estonian_api()
+    inspect_kava_ee()
