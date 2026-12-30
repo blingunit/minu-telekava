@@ -123,5 +123,36 @@ def fetch_and_parse():
     print(f"Valmis! {len(result['channels'])} kanalit, {len(result['programmes'])} saadet.")
 
 
+def test_estonian_api():
+    print("\n--- TESTIN TELIA TV AVALIKKU API-t ---")
+    url = "https://api.teliatv.ee/dtv-api/3.0/et/epg/guide?days=1"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                "Accept": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            print(f"Vastus OK! Suurus: {len(raw)} baiti")
+            print("Algus:", raw[:400])
+    except Exception as e:
+        print(f"Telia API viga: {e}")
+
+    print("\n--- TESTIN ERR AVALIKKU API-t (ETV / ETV2) ---")
+    err_url = "https://services.err.ee/api/v2/schedule/get?channel=etv"
+    try:
+        req = urllib.request.Request(err_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+            print(f"ERR vastus OK! Suurus: {len(raw)} baiti")
+            print("Algus:", raw[:400])
+    except Exception as e:
+        print(f"ERR API viga: {e}")
+
+
 if __name__ == "__main__":
     fetch_and_parse()
+    test_estonian_api()
