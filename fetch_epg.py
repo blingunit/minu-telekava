@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 # Avalikud EPG allikad (Eesti ja Soome)
 URLS = [
-    ("EE", "https://epgshare01.online/epgshare01/epg_ripper_EE1.xml.gz"),
+    ("EE", "https://epg.pw/xmltv/epg_EE.xml.gz"),
     ("FI", "https://epgshare01.online/epgshare01/epg_ripper_FI1.xml.gz"),
 ]
 
