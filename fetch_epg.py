@@ -88,33 +88,34 @@ def fetch_kava_ee(cutoff_past, cutoff_future):
         print(f"Viga kava.ee laadimisel: {e}")
         return ee_channels, ee_programmes
 
-    uuid_to_name = {}
+    uuid_to_info = {}
     for m in re.finditer(
-        r'channel-logos/web/([0-9a-f-]{36})/logo\.webp[^>]*alt="([^"]+)"',
+        r'src="(https://[^"]*channel-logos/web/([0-9a-f-]{36})/logo\.webp[^"]*)"[^>]*alt="([^"]+)"',
         html,
     ):
-        ch_uuid, ch_name = m.group(1), m.group(2).strip()
-        uuid_to_name[ch_uuid] = ch_name
+        logo_url, ch_uuid, ch_name = m.group(1), m.group(2), m.group(3).strip()
+        uuid_to_info[ch_uuid] = (ch_name, logo_url)
 
     wanted_lower = {c.lower() for c in ESTONIAN_CHANNELS}
     selected_uuids = {
-        ch_uuid: ch_name
-        for ch_uuid, ch_name in uuid_to_name.items()
-        if ch_name.lower() in wanted_lower
+        ch_uuid: info
+        for ch_uuid, info in uuid_to_info.items()
+        if info[0].lower() in wanted_lower
     }
 
-    for ch_uuid, ch_name in selected_uuids.items():
+    for ch_uuid, (ch_name, logo_url) in selected_uuids.items():
         unique_id = f"EE_{ch_uuid}"
         ee_channels[unique_id] = {
             "id": unique_id,
             "name": ch_name,
             "country": "EE",
+            "logo": logo_url,
         }
 
     unescaped = html.replace('\\"', '"').replace('\\\\', '\\')
     decoder = json.JSONDecoder()
 
-    for ch_uuid, ch_name in selected_uuids.items():
+    for ch_uuid, (ch_name, _) in selected_uuids.items():
         unique_id = f"EE_{ch_uuid}"
         needle = f'"{ch_uuid}":['
         idx = 0
@@ -185,6 +186,8 @@ def fetch_and_parse():
             ch_id = ch.attrib.get("id", "")
             name_el = ch.find("display-name")
             name = name_el.text.strip() if name_el is not None and name_el.text else ch_id
+            icon_el = ch.find("icon")
+            logo = icon_el.attrib.get("src", "").strip() if icon_el is not None else ""
 
             if not FINNISH_CHANNELS or any(k.lower() in name.lower() for k in FINNISH_CHANNELS):
                 unique_id = f"{country}_{ch_id}"
@@ -193,6 +196,7 @@ def fetch_and_parse():
                     "id": unique_id,
                     "name": name,
                     "country": country,
+                    "logo": logo,
                 }
 
         for prog in root.findall("programme"):
