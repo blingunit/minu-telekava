@@ -1,0 +1,32 @@
+name: Uuenda telekava
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # Käivitub iga päev kell 02:00 UTC (talvel 04:00, suvel 05:00 Eesti aja järgi)
+  workflow_dispatch:    # Võimaldab sul nupust ka käsitsi käivitada
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tõmba repo failid
+        uses: actions/checkout@v4
+
+      - name: Seadista Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Käivita EPG skript
+        run: python fetch_epg.py
+
+      - name: Salvesta kava.json reposse
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add kava.json
+          git diff --staged --quiet || git commit -m "Uuenda telekava $(date -u +'%Y-%m-%d')"
+          git push
